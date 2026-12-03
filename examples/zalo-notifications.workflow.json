@@ -104,8 +104,8 @@
 				"operation": "getAll",
 				"calendar": {
 					"__rl": true,
-					"mode": "id",
-					"value": "primary"
+					"mode": "list",
+					"value": ""
 				},
 				"returnAll": true,
 				"timeMin": "={{ $now.toISO() }}",

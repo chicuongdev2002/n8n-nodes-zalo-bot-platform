@@ -47,7 +47,7 @@ chuột phải → *Deactivate*). Trigger bị tắt không cần credential và
 | Zalo Bot Platform Trigger, Send to Zalo | **Zalo Bot Platform API** | Bot Token |
 | Gmail Trigger | Gmail OAuth2 | |
 | Jira Trigger | **Jira SW Cloud API**: email + [API token](https://id.atlassian.com/manage-profile/security/api-tokens) + domain | Tài khoản cần quyền Jira admin để trigger tự tạo webhook |
-| Upcoming events | Google Calendar OAuth2 | Mặc định đọc lịch `primary` |
+| Upcoming events | Google Calendar OAuth2 | Ô **Calendar** chọn lịch của bạn trong danh sách (From list). Nếu dùng By ID thì nhập địa chỉ Gmail, không nhập `primary` |
 | GitLab DevFlow Trigger, GitLab My To-Dos, GitLab Pipelines | **GitLab DevFlow API**: URL GitLab + Personal Access Token quyền `read_api` | Cần cài package `n8n-nodes-gitlab-devflow`. Chỉ cần quyền **Developer**, không cần webhook |
 
 ### 4. Lấy chat ID
