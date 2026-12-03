@@ -42,5 +42,5 @@ cd ~/.n8n/nodes && npm install /path/to/n8n-nodes-zalo-bot-platform-<version>.tg
 ## Releasing
 
 1. Bump `version` in `package.json` and add a `## x.y.z` section to `CHANGELOG.md`.
-2. Commit, then `npm publish --access public`.
-3. Tag `vx.y.z` and create a GitHub Release from the changelog section.
+2. Commit and push, then `npm publish --access public`.
+3. `git tag vx.y.z && git push origin vx.y.z`: the Release workflow creates the GitHub Release from the changelog section.
