@@ -19,7 +19,7 @@ GitLab          ─┘
 | Gmail | 📧 Tiêu đề, người gửi, đoạn trích, link mở mail | Mail đã đọc, không quan trọng, từ noreply/newsletter |
 | Jira | 🆕 Issue mới, 📌 bạn được giao, ✏️ đổi trạng thái/người nhận/ưu tiên, 💬📣 comment, được nhắc | Việc do chính bạn làm, sửa mô tả/label |
 | Google Meet | ⏰ Nhắc trước giờ họp, kèm giờ, số người, link Meet | Họp đã từ chối, đã huỷ, cả ngày, không có link Meet |
-| GitLab | ❌ Pipeline lỗi (kèm job lỗi), ✅ pipeline xanh trên `main`, 🆕🔀👍 MR, 💬📣 comment, 🐞 issue | Pipeline đang chạy, MR/comment của chính bạn |
+| GitLab | 📦 push commit, 🌿 tạo/xoá nhánh, 🆕🔀👍⛔ MR, 💬 comment, 🐞 issue; tuỳ chọn: 🔔 to-do của bạn, ❌ pipeline lỗi | Việc của chính bạn, bot trong Ignore Users |
 
 ## Cài đặt
 
@@ -38,7 +38,7 @@ chuột phải → *Deactivate*). Trigger bị tắt không cần credential và
 | Gmail | **Gmail Trigger** |
 | Jira | **Jira Trigger** |
 | Google Meet | **Every minute** và **Upcoming events** |
-| GitLab | **GitLab Trigger** |
+| GitLab | **GitLab DevFlow Trigger** (và **GitLab My To-Dos**, **GitLab Pipelines** nếu muốn) |
 
 ### 3. Chọn credential cho các node còn bật
 
@@ -48,7 +48,7 @@ chuột phải → *Deactivate*). Trigger bị tắt không cần credential và
 | Gmail Trigger | Gmail OAuth2 | |
 | Jira Trigger | **Jira SW Cloud API**: email + [API token](https://id.atlassian.com/manage-profile/security/api-tokens) + domain | Tài khoản cần quyền Jira admin để trigger tự tạo webhook |
 | Upcoming events | Google Calendar OAuth2 | Mặc định đọc lịch `primary` |
-| GitLab Trigger | GitLab: Personal Access Token quyền `api` | Điền **Repository Owner** (group hoặc user) và **Repository Name**. Cần quyền Maintainer |
+| GitLab DevFlow Trigger, GitLab My To-Dos, GitLab Pipelines | **GitLab DevFlow API**: URL GitLab + Personal Access Token quyền `read_api` | Cần cài package `n8n-nodes-gitlab-devflow`. Chỉ cần quyền **Developer**, không cần webhook |
 
 ### 4. Lấy chat ID
 
@@ -71,8 +71,6 @@ Mở node **Config**:
 | `MY_ACCOUNT_ID` | Jira: account ID của bạn (cuối URL trang hồ sơ). Để bỏ qua việc của chính bạn, và ghi "Bạn được giao", "Bạn được nhắc" | |
 | `REMIND_MINUTES` | Meet: nhắc trước bao nhiêu phút (tối đa 13) | `10` |
 | `TIMEZONE` | Meet: múi giờ hiển thị | `Asia/Ho_Chi_Minh` |
-| `SUCCESS_BRANCHES` | GitLab: báo cả pipeline xanh trên các nhánh này | `main` |
-| `MY_USERNAME` | GitLab: username của bạn, để ghi "bạn là reviewer", "Bạn được nhắc" và bỏ qua việc của chính bạn | |
 
 Lưu workflow. Xong.
 
@@ -83,7 +81,12 @@ Lưu workflow. Xong.
   mọi mail chưa đọc.
 - **Jira:** node **Jira Trigger → Filter** (JQL). Mặc định `assignee = currentUser() OR reporter = currentUser()`.
   Muốn báo cả dự án vào nhóm thì đổi thành `project = APP`.
-- **GitLab:** node **GitLab Trigger → Events**. Bỏ `note` nếu không muốn nhận comment.
+- **GitLab:** node **GitLab DevFlow Trigger**. Mọi ô đều tuỳ chọn, để trống là nhận tất cả:
+  - **Projects**: để trống = mọi project bạn là thành viên; điền `shop-api, shop-admin` = chỉ các project đó (ghi tên ngắn là được).
+  - **Activities**: tick loại muốn nhận (push, MR mới, merge, comment...). "Merge Request Updated" đang bỏ vì báo mỗi lần có người push thêm vào MR.
+  - **Branches**: chỉ báo push và tạo/xoá nhánh trên các nhánh này, vd `main, develop`.
+  - **Ignore Users**: bỏ qua bot, vd `renovate-bot`.
+  - Muốn nhận cả to-do của bạn (được nhờ review, được tag) hoặc pipeline lỗi: bật node **GitLab My To-Dos** / **GitLab Pipelines** (chọn node, nhấn D).
 
 ## Gửi vào nhiều nơi
 
@@ -96,7 +99,7 @@ Lưu workflow. Xong.
 - **Mỗi bot chỉ có một webhook.** Nếu bạn có workflow khác cũng dùng Zalo Bot Platform Trigger cho cùng
   bot, chỉ được bật một trong hai. Khi đã lấy chat ID xong, có thể tắt node **Zalo Bot Platform
   Trigger** trong workflow này để nhường webhook.
-- **Jira và GitLab cần n8n có HTTPS công khai** để gọi webhook vào. Gmail và Google Calendar chỉ cần n8n
+- **Jira cần n8n có HTTPS công khai** để gọi webhook vào. GitLab DevFlow, Gmail và Google Calendar chỉ cần n8n
   gọi ra ngoài, nên chạy được cả trên máy cá nhân.
 - **Nhắc họp chỉ gửi một lần** cho mỗi cuộc họp, nhưng bộ nhớ này chỉ được lưu khi workflow **đang
   Active**. Bấm *Test workflow* nhiều lần sẽ nhắc lại, điều đó là bình thường.

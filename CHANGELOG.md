@@ -7,7 +7,9 @@ Documentation and examples. The node code is unchanged from 1.0.2.
 - Proactive notifications: one importable workflow,
   [examples/zalo-notifications.workflow.json](examples/zalo-notifications.workflow.json), pushes
   **Gmail**, **Jira**, **Google Meet** (Calendar reminders) and **GitLab** events to Zalo, and replies
-  to `/id` with the chat ID to send to. Guide in Vietnamese: [docs/thong-bao-chu-dong.md](docs/thong-bao-chu-dong.md).
+  to `/id` with the chat ID to send to. GitLab uses **GitLab DevFlow Trigger** from
+  [n8n-nodes-gitlab-devflow](https://www.npmjs.com/package/n8n-nodes-gitlab-devflow), which polls
+  with a `read_api` token and the Developer role: no webhook, no Maintainer role. Guide in Vietnamese: [docs/thong-bao-chu-dong.md](docs/thong-bao-chu-dong.md).
 - Tests check the workflow's wiring and run its Code nodes against sample Gmail, Jira, Calendar and GitLab payloads.
 
 ## 1.0.2

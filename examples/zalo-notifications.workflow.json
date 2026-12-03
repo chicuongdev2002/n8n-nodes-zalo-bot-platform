@@ -12,8 +12,8 @@
 			],
 			"parameters": {
 				"width": 520,
-				"height": 220,
-				"content": "## Zalo notifications\n1. Chọn credential cho từng trigger. **Nguồn nào không dùng thì bấm chọn node trigger đó rồi nhấn D để tắt.**\n2. Bật workflow, nhắn `/id` cho bot (trong nhóm: tag bot rồi gõ `/id`) để lấy chat ID.\n3. Dán chat ID vào **Config → ZALO_CHAT_ID**.\n\nHướng dẫn: docs/thong-bao-chu-dong.md"
+				"height": 280,
+				"content": "## Zalo notifications\n1. Chọn credential cho từng trigger. **Nguồn nào không dùng thì bấm chọn node trigger đó rồi nhấn D để tắt.**\n2. Bật workflow, nhắn `/id` cho bot (trong nhóm: tag bot rồi gõ `/id`) để lấy chat ID.\n3. Dán chat ID vào **Config → ZALO_CHAT_ID**.\n\nGitLab dùng **GitLab DevFlow Trigger** (cần cài `n8n-nodes-gitlab-devflow`): chỉ cần token `read_api` và quyền Developer. **GitLab My To-Dos** và **GitLab Pipelines** đang tắt, nhấn D để bật.\n\nHướng dẫn: docs/thong-bao-chu-dong.md"
 			}
 		},
 		{
@@ -123,26 +123,95 @@
 			"id": "00000000-0000-4000-8000-000000000024"
 		},
 		{
-			"parameters": {
-				"authentication": "accessToken",
-				"owner": "your-group",
-				"repository": "your-project",
-				"events": [
-					"pipeline",
-					"merge_requests",
-					"note",
-					"issues"
-				]
-			},
-			"name": "GitLab Trigger",
-			"type": "n8n-nodes-base.gitlabTrigger",
-			"typeVersion": 1.1,
+			"id": "00000000-0000-4000-8000-000000000201",
+			"name": "GitLab DevFlow Trigger",
+			"type": "n8n-nodes-gitlab-devflow.gitLabDevflowTrigger",
+			"typeVersion": 1,
 			"position": [
 				0,
 				800
 			],
-			"webhookId": "00000000-0000-4000-8000-000000000027",
-			"id": "00000000-0000-4000-8000-000000000031"
+			"parameters": {
+				"pollTimes": {
+					"item": [
+						{
+							"mode": "everyX",
+							"value": 2,
+							"unit": "minutes"
+						}
+					]
+				},
+				"source": "activity",
+				"projects": "",
+				"kinds": [
+					"comment",
+					"issue_closed",
+					"issue_opened",
+					"mr_approved",
+					"mr_closed",
+					"mr_merged",
+					"mr_opened",
+					"push",
+					"ref_created",
+					"ref_deleted"
+				],
+				"branches": "",
+				"ignoreMine": true,
+				"ignoreUsers": ""
+			}
+		},
+		{
+			"id": "00000000-0000-4000-8000-000000000202",
+			"name": "GitLab My To-Dos",
+			"type": "n8n-nodes-gitlab-devflow.gitLabDevflowTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				1000
+			],
+			"parameters": {
+				"pollTimes": {
+					"item": [
+						{
+							"mode": "everyX",
+							"value": 2,
+							"unit": "minutes"
+						}
+					]
+				},
+				"source": "todos",
+				"projects": ""
+			},
+			"disabled": true
+		},
+		{
+			"id": "00000000-0000-4000-8000-000000000203",
+			"name": "GitLab Pipelines",
+			"type": "n8n-nodes-gitlab-devflow.gitLabDevflowTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				1200
+			],
+			"parameters": {
+				"pollTimes": {
+					"item": [
+						{
+							"mode": "everyX",
+							"value": 2,
+							"unit": "minutes"
+						}
+					]
+				},
+				"source": "pipelines",
+				"projects": "",
+				"statuses": [
+					"failed"
+				],
+				"branches": "",
+				"ignoreMine": false
+			},
+			"disabled": true
 		},
 		{
 			"parameters": {
@@ -183,18 +252,6 @@
 							"id": "00000000-0000-4000-8000-000000000106",
 							"name": "TIMEZONE",
 							"value": "Asia/Ho_Chi_Minh",
-							"type": "string"
-						},
-						{
-							"id": "00000000-0000-4000-8000-000000000107",
-							"name": "SUCCESS_BRANCHES",
-							"value": "main",
-							"type": "string"
-						},
-						{
-							"id": "00000000-0000-4000-8000-000000000108",
-							"name": "MY_USERNAME",
-							"value": "",
 							"type": "string"
 						}
 					]
@@ -282,7 +339,7 @@
 		},
 		{
 			"parameters": {
-				"jsCode": "// Zalo caps a message at 2000 characters.\nconst clip = (s, n = 2000) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n\nconst cfg = $('Config').first().json;\nconst watch = String(cfg.SUCCESS_BRANCHES || '').split(',').map((s) => s.trim()).filter(Boolean);\nconst me = String(cfg.MY_USERNAME || '');\n\nreturn $input.all().flatMap((item) => {\n\tconst b = item.json.body ?? item.json;\n\tconst a = b.object_attributes || {};\n\tconst project = b.project?.path_with_namespace || '';\n\tconst actor = b.user?.name || b.user?.username || '';\n\tif (me && b.user?.username === me && b.object_kind !== 'pipeline') return [];\n\tlet text = '';\n\n\tif (b.object_kind === 'pipeline') {\n\t\tconst url = a.url || (b.project?.web_url ? `${b.project.web_url}/-/pipelines/${a.id}` : '');\n\t\tconst head = `${project}@${a.ref} · pipeline #${a.id}`;\n\t\tconst commit = b.commit?.title ? `\\n📝 ${b.commit.title}` : '';\n\t\tif (a.status === 'failed') {\n\t\t\tconst jobs = (b.builds || []).filter((j) => j.status === 'failed').map((j) => j.name);\n\t\t\ttext = `❌ Pipeline LỖI: ${head}${jobs.length ? '\\n💥 ' + jobs.join(', ') : ''}${commit}\\n👤 ${actor}\\n🔗 ${url}`;\n\t\t} else if (a.status === 'success' && watch.includes(a.ref)) {\n\t\t\ttext = `✅ Pipeline xanh: ${head}${commit}\\n🔗 ${url}`;\n\t\t}\n\t} else if (b.object_kind === 'merge_request') {\n\t\tconst head = `!${a.iid} ${a.title}\\n🌿 ${a.source_branch} → ${a.target_branch} · ${project}\\n👤 ${actor}\\n🔗 ${a.url}`;\n\t\tconst reviewers = (b.reviewers || []).map((r) => r.username);\n\t\tif (a.action === 'open') text = `🆕 MR mới${me && reviewers.includes(me) ? ' (bạn là reviewer)' : ''}: ${head}`;\n\t\telse if (a.action === 'merge') text = `🔀 Đã merge: ${head}`;\n\t\telse if (a.action === 'approved') text = `👍 MR được approve: ${head}`;\n\t\telse if (a.action === 'update' && me && (b.changes?.reviewers?.current || []).some((r) => r.username === me)) text = `👀 Bạn được nhờ review: ${head}`;\n\t} else if (b.object_kind === 'note') {\n\t\tconst on = b.merge_request ? `MR !${b.merge_request.iid} ${b.merge_request.title}` : b.issue ? `issue #${b.issue.iid} ${b.issue.title}` : a.noteable_type;\n\t\tconst mentioned = me && String(a.note || '').includes('@' + me);\n\t\ttext = `${mentioned ? '📣 Bạn được nhắc ở ' : '💬 Comment ở '}${on}\\n👤 ${actor}: ${clip(a.note, 500)}\\n🔗 ${a.url}`;\n\t} else if (b.object_kind === 'issue' && a.action === 'open') {\n\t\ttext = `🐞 Issue mới #${a.iid}: ${a.title} · ${project}\\n👤 ${actor}\\n🔗 ${a.url}`;\n\t}\n\treturn text ? [{ json: { text: clip(text) } }] : [];\n});\n"
+				"jsCode": "// Code node \"Format message\" of examples/gitlab-to-zalo.workflow.json (Run Once for All Items).\n// Turns GitLab DevFlow Trigger items into short Vietnamese messages. Zalo allows 2000 characters.\nconst clip = (s, n) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst short = (p) => String(p ?? '').split('/').pop();\nconst what = (type, iid) => (type === 'MergeRequest' ? `MR !${iid}` : type === 'Issue' ? `issue #${iid}` : type === 'Commit' ? 'commit' : String(type ?? '').toLowerCase());\nconst todoAction = {\n\treview_requested: 'nhờ bạn review',\n\tmentioned: 'nhắc tới bạn ở',\n\tdirectly_addressed: 'gọi bạn ở',\n\tassigned: 'giao cho bạn',\n\tapproval_required: 'cần bạn approve',\n\tbuild_failed: 'pipeline lỗi ở',\n\tunmergeable: 'không merge được',\n\tmarked: 'thêm to-do',\n};\nconst pipelineIcon = { failed: '❌', success: '✅', canceled: '⏹' };\n\nreturn $input.all().flatMap((item) => {\n\tconst e = item.json;\n\tconst who = e.author_name || e.author || e.user || 'Ai đó';\n\tconst where = short(e.project);\n\tlet text = '';\n\n\tif (e.source === 'todo') {\n\t\ttext = `🔔 ${e.author} ${todoAction[e.action] || e.action}: ${e.title || ''}\\n📁 ${short(e.project)}${e.body ? `\\n💬 ${clip(e.body, 300)}` : ''}\\n🔗 ${e.target_url}`;\n\t} else if (e.source === 'pipeline') {\n\t\ttext = `${pipelineIcon[e.status] || '•'} Pipeline #${e.id} ${e.status}: ${where}@${e.ref}\\n👤 ${e.user || '?'}\\n🔗 ${e.web_url}`;\n\t} else if (e.source === 'activity') {\n\t\tconst target = `${what(e.target_type, e.iid)}${e.title ? ' ' + e.title : ''}`;\n\t\tswitch (e.kind) {\n\t\t\tcase 'push':\n\t\t\t\ttext = `📦 ${who} đẩy ${e.commit_count} commit lên ${where}@${e.ref}${e.commit_title ? `\\n📝 ${clip(e.commit_title, 200)}` : ''}`;\n\t\t\t\tbreak;\n\t\t\tcase 'ref_created':\n\t\t\t\ttext = `🌿 ${who} tạo ${e.ref_type === 'tag' ? 'tag' : 'nhánh'} ${e.ref} ở ${where}`;\n\t\t\t\tbreak;\n\t\t\tcase 'ref_deleted':\n\t\t\t\ttext = `🗑 ${who} xoá ${e.ref_type === 'tag' ? 'tag' : 'nhánh'} ${e.ref} ở ${where}`;\n\t\t\t\tbreak;\n\t\t\tcase 'mr_opened':\n\t\t\t\ttext = `🆕 ${who} mở ${target} · ${where}`;\n\t\t\t\tbreak;\n\t\t\tcase 'mr_merged':\n\t\t\t\ttext = `🔀 ${who} merge ${target} · ${where}`;\n\t\t\t\tbreak;\n\t\t\tcase 'mr_approved':\n\t\t\t\ttext = `👍 ${who} approve ${target} · ${where}`;\n\t\t\t\tbreak;\n\t\t\tcase 'mr_closed':\n\t\t\t\ttext = `⛔ ${who} đóng ${target} · ${where}`;\n\t\t\t\tbreak;\n\t\t\tcase 'mr_updated':\n\t\t\t\ttext = `✏️ ${who} cập nhật ${target} · ${where}`;\n\t\t\t\tbreak;\n\t\t\tcase 'comment':\n\t\t\t\ttext = `💬 ${who} bình luận ở ${target} · ${where}\\n“${clip(e.comment, 400)}”`;\n\t\t\t\tbreak;\n\t\t\tcase 'issue_opened':\n\t\t\t\ttext = `🐞 ${who} mở ${target} · ${where}`;\n\t\t\t\tbreak;\n\t\t\tcase 'issue_closed':\n\t\t\t\ttext = `✔️ ${who} đóng ${target} · ${where}`;\n\t\t\t\tbreak;\n\t\t\tdefault:\n\t\t\t\ttext = `• ${who} ${e.action} ${target} · ${where}`;\n\t\t}\n\t\ttext += `\\n🔗 ${e.web_url}`;\n\t} else {\n\t\treturn [];\n\t}\n\treturn [{ json: { text: clip(text, 1990) } }];\n});\n"
 			},
 			"name": "Format GitLab event",
 			"type": "n8n-nodes-base.code",
@@ -356,17 +413,6 @@
 			]
 		},
 		"Upcoming events": {
-			"main": [
-				[
-					{
-						"node": "Config",
-						"type": "main",
-						"index": 0
-					}
-				]
-			]
-		},
-		"GitLab Trigger": {
 			"main": [
 				[
 					{
@@ -476,6 +522,39 @@
 				[
 					{
 						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GitLab DevFlow Trigger": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GitLab My To-Dos": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GitLab Pipelines": {
+			"main": [
+				[
+					{
+						"node": "Config",
 						"type": "main",
 						"index": 0
 					}

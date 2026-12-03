@@ -47,7 +47,7 @@ describe('examples: zalo-notifications workflow', () => {
 	});
 
 	it('every source goes through Config, then the router', () => {
-		for (const src of ['Zalo Bot Platform Trigger', 'Gmail Trigger', 'Jira Trigger', 'Upcoming events', 'GitLab Trigger']) {
+		for (const src of ['Zalo Bot Platform Trigger', 'Gmail Trigger', 'Jira Trigger', 'Upcoming events', 'GitLab DevFlow Trigger', 'GitLab My To-Dos', 'GitLab Pipelines']) {
 			assert.equal(wf.connections[src].main[0][0].node, 'Config', src);
 		}
 		assert.equal(wf.connections['Every minute'].main[0][0].node, 'Upcoming events');
@@ -63,7 +63,9 @@ describe('examples: zalo-notifications workflow', () => {
 		assert.equal(pick('Gmail Trigger'), 1);
 		assert.equal(pick('Jira Trigger'), 2);
 		assert.equal(pick('Upcoming events'), 3);
-		assert.equal(pick('GitLab Trigger'), 4);
+		assert.equal(pick('GitLab DevFlow Trigger'), 4);
+		assert.equal(pick('GitLab My To-Dos'), 4, 'any other trigger goes to the GitLab formatter');
+		assert.equal(pick('GitLab Pipelines'), 4);
 		for (const name of outs) assert.equal(wf.connections[name].main[0][0].node, 'Send to Zalo');
 	});
 
@@ -204,52 +206,39 @@ describe('examples: Google Meet reminder', () => {
 	});
 });
 
-describe('examples: GitLab', () => {
-	const cfg = { config: { MY_USERNAME: 'cuong' } };
-	const project = { path_with_namespace: 'team/api', web_url: 'https://gitlab.com/team/api' };
-	const run = (body) => runCode(WF, 'Format GitLab event', [body], cfg);
+describe('examples: GitLab (GitLab DevFlow Trigger)', () => {
+	const run = (item) => runCode(WF, 'Format GitLab event', [item]);
 
-	it('failed pipeline lists the failed jobs', () => {
-		const [out] = run({
-			object_kind: 'pipeline',
-			object_attributes: { id: 42, status: 'failed', ref: 'feature/x' },
-			project,
-			user: { name: 'An', username: 'an' },
-			commit: { title: 'fix login' },
-			builds: [{ name: 'test', status: 'failed' }, { name: 'lint', status: 'success' }],
-		});
-		assert.equal(out.text, '❌ Pipeline LỖI: team/api@feature/x · pipeline #42\n💥 test\n📝 fix login\n👤 An\n🔗 https://gitlab.com/team/api/-/pipelines/42');
+	it('the GitLab triggers are GitLab DevFlow Trigger polling every 2 minutes, extras disabled', () => {
+		const wf = load(WF);
+		const t = (name) => wf.nodes.find((n) => n.name === name);
+		for (const name of ['GitLab DevFlow Trigger', 'GitLab My To-Dos', 'GitLab Pipelines']) {
+			assert.equal(t(name).type, 'n8n-nodes-gitlab-devflow.gitLabDevflowTrigger');
+			assert.deepEqual(t(name).parameters.pollTimes, { item: [{ mode: 'everyX', value: 2, unit: 'minutes' }] });
+		}
+		assert.equal(t('GitLab DevFlow Trigger').parameters.source, 'activity');
+		assert.equal(t('GitLab DevFlow Trigger').disabled, undefined);
+		assert.equal(t('GitLab My To-Dos').disabled, true);
+		assert.equal(t('GitLab Pipelines').disabled, true);
+		assert.ok(!wf.nodes.some((n) => n.type === 'n8n-nodes-base.gitlabTrigger'), 'no webhook trigger left');
 	});
 
-	it('green pipeline only on SUCCESS_BRANCHES; running pipelines are ignored', () => {
-		assert.equal(run({ object_kind: 'pipeline', object_attributes: { id: 1, status: 'success', ref: 'main' }, project }).length, 1);
-		assert.deepEqual(run({ object_kind: 'pipeline', object_attributes: { id: 2, status: 'success', ref: 'dev' }, project }), []);
-		assert.deepEqual(run({ object_kind: 'pipeline', object_attributes: { id: 3, status: 'running', ref: 'main' }, project }), []);
+	it('push', () => {
+		const [out] = run({ source: 'activity', kind: 'push', author_name: 'An', project: 'team/api', ref: 'main', commit_count: 2, commit_title: 'fix login', web_url: 'u', ZALO_CHAT_ID: 'me' });
+		assert.equal(out.text, '📦 An đẩy 2 commit lên api@main\n📝 fix login\n🔗 u');
 	});
 
-	it('new MR where I am reviewer', () => {
-		const [out] = run({
-			object_kind: 'merge_request',
-			object_attributes: { iid: 5, title: 'Add OTP', action: 'open', url: 'https://gitlab.com/team/api/-/merge_requests/5', source_branch: 'otp', target_branch: 'main' },
-			project,
-			user: { name: 'An', username: 'an' },
-			reviewers: [{ username: 'cuong' }],
-		});
-		assert.match(out.text, /^🆕 MR mới \(bạn là reviewer\): !5 Add OTP\n🌿 otp → main · team\/api/);
+	it('merge request merged and comment', () => {
+		assert.equal(run({ source: 'activity', kind: 'mr_merged', author_name: 'An', project: 'team/api', target_type: 'MergeRequest', iid: 5, title: 'Add OTP', web_url: 'u' })[0].text, '🔀 An merge MR !5 Add OTP · api\n🔗 u');
+		assert.match(run({ source: 'activity', kind: 'comment', author: 'an', project: 'team/api', target_type: 'MergeRequest', iid: 5, title: 'Add OTP', comment: 'ok', web_url: 'u' })[0].text, /^💬 an bình luận ở MR !5 Add OTP · api\n“ok”/);
 	});
 
-	it('comment mentioning me on an MR', () => {
-		const [out] = run({
-			object_kind: 'note',
-			object_attributes: { note: '@cuong can you check?', url: 'https://gitlab.com/n/1', noteable_type: 'MergeRequest' },
-			merge_request: { iid: 5, title: 'Add OTP' },
-			project,
-			user: { name: 'An', username: 'an' },
-		});
-		assert.match(out.text, /^📣 Bạn được nhắc ở MR !5 Add OTP\n👤 An: @cuong can you check\?/);
+	it('to-do and failed pipeline', () => {
+		assert.equal(run({ source: 'todo', action: 'review_requested', author: 'an', title: 'Add OTP', project: 'team/api', target_url: 'u' })[0].text, '🔔 an nhờ bạn review: Add OTP\n📁 api\n🔗 u');
+		assert.equal(run({ source: 'pipeline', id: 42, status: 'failed', project: 'team/api', ref: 'main', user: 'an', web_url: 'p' })[0].text, '❌ Pipeline #42 failed: api@main\n👤 an\n🔗 p');
 	});
 
-	it('does not notify about my own MR or comment', () => {
-		assert.deepEqual(run({ object_kind: 'note', object_attributes: { note: 'x' }, project, user: { username: 'cuong' } }), []);
+	it('the trigger placeholder from a manual test is not sent', () => {
+		assert.deepEqual(run({ message: 'No matching activity in the last two days' }), []);
 	});
 });
