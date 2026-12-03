@@ -54,7 +54,7 @@ Mọi ô **Chat ID** dùng để trả lời đều nên là:
 {{ $json.message.chat.id }}
 ```
 
-Trong các lần chúng tôi thử, ID nhóm đều có tiền tố `zgr-`, còn ID người dùng là chuỗi hex
+Qua thực tế, ID nhóm đều có tiền tố `zgr-`, còn ID người dùng là chuỗi hex
 20 ký tự. Tài liệu của Zalo không ghi định dạng này. Vậy nên nó hợp để kiểm nhanh bằng mắt,
 nhưng không nên dùng làm điều kiện rẽ nhánh trong workflow. Muốn rẽ nhánh thì dùng
 `chat_type`.
@@ -63,7 +63,7 @@ nhưng không nên dùng làm điều kiện rẽ nhánh trong workflow. Muốn 
 
 1. **Tạo bot.** Trong Zalo, tìm OA **Zalo Bot Manager**, chọn **Tạo Bot**. Tên bot phải bắt
    đầu bằng `Bot`. Zalo gửi Bot Token qua tin nhắn, dạng `{bot_id}:{secret_key}`.
-2. **Tạo credential.** Trên n8n, tạo credential **Zalo Bot API** và dán Bot Token vào. Nút test
+2. **Tạo credential.** Trên n8n, tạo credential **Zalo Bot Platform API** và dán Bot Token vào. Nút test
    gọi `getMe`. Nếu bị 401 thì token sai hoặc đã bị đổi.
 3. **Trigger.** Thêm **Zalo Bot Platform Trigger**, chọn Event là `Text Message`. Bạn không cần tự đặt
    webhook: khi workflow được bật, node tự đăng ký webhook với Zalo và tự kiểm secret token.
@@ -75,7 +75,7 @@ nhưng không nên dùng làm điều kiện rẽ nhánh trong workflow. Muốn 
 Workflow này có sẵn để import: [examples/group-reply.workflow.json](../examples/group-reply.workflow.json).
 Nó chạy cho cả tin riêng lẫn tin nhóm, vì Chat ID lấy từ `chat.id`.
 
-Nếu n8n chạy sau Cloudflare, hai rule trong README (mục *Cloudflare Configuration*) là điều kiện
+Nếu n8n chạy sau Cloudflare, hai rule trong [docs/troubleshooting.md](troubleshooting.md#cloudflare) là điều kiện
 để webhook tới được n8n. Zalo gọi webhook với User-Agent `Java/1.8.0_192`, và Cloudflare chặn
 User-Agent này theo mặc định.
 
@@ -90,7 +90,7 @@ Bot không vào nhóm qua nút "Thêm thành viên". Cách thêm là gửi link 
 
 1. Mở mini app **Zalo Bot Creator** và chọn bot.
 2. Ở mục **Mời Bot vào nhóm**, bấm chia sẻ hoặc sao chép link, rồi gửi link vào nhóm.
-3. **Admin nhóm** bấm link và xác nhận **Thêm Bot vào Nhóm**. Khi chúng tôi thử, thành viên
+3. **Admin nhóm** bấm link và xác nhận **Thêm Bot vào Nhóm**. Trên thực tế, thành viên
    thường không thêm được. Tài liệu của Zalo nói người xác nhận là trưởng nhóm.
 4. Bot gửi một tin chào trong nhóm. Thấy tin này là đã thêm xong.
 
@@ -177,7 +177,7 @@ hiệu ứng này trong nhóm.
 | Không thêm được bot vào nhóm | Người bấm link mời không phải admin, hoặc bot chưa có mục *Mời Bot vào nhóm* (Zalo chưa mở tính năng này cho bot). |
 | `$json.message` rỗng, dữ liệu nằm dưới `result` | Bạn không đọc từ Zalo Bot Platform Trigger mà từ Get Updates, node Webhook mặc định, hoặc body thô của request. Đường dẫn khi đó là `$json.result.message.chat.id`, hoặc `$json.body.result.message.chat.id` với node Webhook. |
 | Bật workflow thứ hai thì workflow đầu ngừng nhận tin | Hai workflow dùng chung một bot, và webhook bị ghi đè. |
-| Trigger không nhận được gì | Cloudflare chặn User-Agent của Zalo. Xem mục *Cloudflare Configuration* trong README. |
+| Trigger không nhận được gì | Cloudflare chặn User-Agent của Zalo. Xem [troubleshooting.md](troubleshooting.md#cloudflare). |
 
 ## Báo lỗi
 

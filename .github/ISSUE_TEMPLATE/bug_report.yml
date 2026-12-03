@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Remove your bot token, user IDs and names** from anything you paste.
+  - type: input
+    id: package-version
+    attributes:
+      label: Package version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: n8n-version
+    attributes:
+      label: n8n version and setup
+      placeholder: "1.90.0, Docker, queue mode, behind Cloudflare"
+    validations:
+      required: true
+  - type: dropdown
+    id: node
+    attributes:
+      label: Node
+      options:
+        - Zalo Bot Platform Trigger
+        - Zalo Bot Platform
+        - Credential
+    validations:
+      required: true
+  - type: input
+    id: operation
+    attributes:
+      label: Operation / event
+      placeholder: "Message > Send File (binary)"
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Steps to reproduce, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Node output or error
+      description: Copy from the execution. Redact tokens and IDs.
+      render: json

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Zalo Bot Platform documentation
+    url: https://bot.zaloplatforms.com/docs/build-your-bot/
+    about: Questions about the Zalo API itself, bot creation and quotas
+  - name: Troubleshooting guide
+    url: https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/troubleshooting.md
+    about: Webhook not receiving, Cloudflare, common error codes

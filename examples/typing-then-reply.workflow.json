@@ -1,0 +1,64 @@
+{
+	"name": "Zalo Bot - typing then styled reply",
+	"nodes": [
+		{
+			"parameters": {
+				"event": "message.text.received",
+				"chatType": "all"
+			},
+			"name": "Zalo Bot Platform Trigger",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatformTrigger",
+			"typeVersion": 1,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendChatAction",
+				"chatId": "={{ $json.message.chat.id }}",
+				"action": "typing"
+			},
+			"name": "Show typing",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+			"typeVersion": 1,
+			"position": [240, 0]
+		},
+		{
+			"parameters": {
+				"amount": 2,
+				"unit": "seconds"
+			},
+			"name": "Think for 2s",
+			"type": "n8n-nodes-base.wait",
+			"typeVersion": 1.1,
+			"position": [480, 0]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendMessage",
+				"chatId": "={{ $('Zalo Bot Platform Trigger').item.json.message.chat.id }}",
+				"text": "=**Đã nhận** tin nhắn của {{ $('Zalo Bot Platform Trigger').item.json.message.from.display_name }}:\n_{{ $('Zalo Bot Platform Trigger').item.json.message.text }}_",
+				"messageOptions": {
+					"parseMode": "markdown"
+				}
+			},
+			"name": "Reply (markdown)",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+			"typeVersion": 1,
+			"position": [720, 0]
+		}
+	],
+	"connections": {
+		"Zalo Bot Platform Trigger": {
+			"main": [[{ "node": "Show typing", "type": "main", "index": 0 }]]
+		},
+		"Show typing": {
+			"main": [[{ "node": "Think for 2s", "type": "main", "index": 0 }]]
+		},
+		"Think for 2s": {
+			"main": [[{ "node": "Reply (markdown)", "type": "main", "index": 0 }]]
+		}
+	},
+	"settings": {}
+}

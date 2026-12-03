@@ -1,28 +1,36 @@
 # Changelog
 
+## 1.0.1
+
+Documentation only. The node code is unchanged from 1.0.0.
+
+- New README with a quick start, feature overview and links that work on npm.
+- New docs: [API reference](docs/api-reference.md), [Troubleshooting](docs/troubleshooting.md)
+  (Cloudflare, `testWebhook` outcomes, Zalo error codes) and a Vietnamese
+  [quick start](docs/huong-dan-nhanh.md).
+- New importable examples: typing indicator with a markdown reply, and sending a downloaded file.
+- Issue and pull request templates, CONTRIBUTING and SECURITY.
+
 ## 1.0.0
 
-First release as `n8n-nodes-zalo-bot-platform`, based on
-[hecigo/n8n-nodes-zalo-platform](https://github.com/hecigo/n8n-nodes-zalo-platform) 2.2.0 (MIT)
-and brought in line with the
+First release of `n8n-nodes-zalo-bot-platform`, built against the
 [Zalo Bot Platform docs](https://bot.zaloplatforms.com/docs/build-your-bot/).
 
-The nodes are renamed **Zalo Bot Platform** (`zaloBotPlatform`) and **Zalo Bot Platform Trigger**
-(`zaloBotPlatformTrigger`), and the credential **Zalo Bot Platform API** (`zaloBotPlatformApi`), so
-this package can be installed next to the original without clashing. Workflows built with the original package
-must be re-pointed to these nodes.
+Nodes: **Zalo Bot Platform** (`zaloBotPlatform`) and **Zalo Bot Platform Trigger**
+(`zaloBotPlatformTrigger`). Credential: **Zalo Bot Platform API** (`zaloBotPlatformApi`).
 
-**Zalo Bot Platform (action)** has one version, organised by resource:
+**Zalo Bot Platform (action)**, organised by resource:
 
-- **Message:** Send Message, Send Photo, Send Sticker, Send Chat Action, plus the new
+- **Message:** Send Message, Send Photo, Send Sticker, Send Chat Action,
   **Send Voice** (`sendVoice`, .aac) and **Send File** (`sendFile`, documents, archives,
   images, audio, video).
 - Send Photo, Send Voice and Send File take either a public HTTPS URL or a **binary file**
   from the input item, uploaded as `multipart/form-data`.
 - Send Message has **Parse Mode** (`markdown` / `html`) and **Text Styles** (`text_styles`
   JSON). Parse Mode wins when both are set, as the API documents.
-- **Webhook:** Set, Delete, Get Info and the new **Test** (`testWebhook`).
+- **Webhook:** Set, Delete, Get Info and **Test** (`testWebhook`).
 - **Bot:** Get Info, Get Updates.
-- API errors now show Zalo's `error_code` next to the description.
+- API errors show Zalo's `error_code` next to the description.
 
-**Zalo Bot Platform Trigger** filters the new event types: voice, file, link and unsupported messages.
+**Zalo Bot Platform Trigger** registers the webhook automatically, verifies the secret token, and
+filters by event (text, image, sticker, voice, file, link, unsupported) and chat type.

@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an operation, option or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: Describe the workflow you are building and what is missing.
+    validations:
+      required: true
+  - type: input
+    id: zalo-doc
+    attributes:
+      label: Zalo API doc link (if any)
+      placeholder: https://bot.zaloplatforms.com/docs/...

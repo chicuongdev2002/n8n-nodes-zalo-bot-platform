@@ -1,66 +1,104 @@
-# n8n-nodes-zalo-bot-platform
+<p align="center">
+  <img src="https://raw.githubusercontent.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/main/nodes/ZaloBotPlatform/zalobot.svg" width="88" alt="Zalo Bot Platform logo">
+</p>
 
-n8n community node for [Zalo Bot Platform](https://bot.zaloplatforms.com/docs/build-your-bot/).
-Receive messages through a webhook and reply with text, photos, files, voice messages,
-stickers and chat actions.
+<h1 align="center">Zalo Bot Platform for n8n</h1>
 
-Based on [hecigo/n8n-nodes-zalo-platform](https://github.com/hecigo/n8n-nodes-zalo-platform)
-(MIT), extended to cover every method in the Zalo Bot API docs.
+<p align="center">
+  Connect a Zalo bot to your n8n workflows.<br>
+  Receive messages and reply with text, photos, files, voice and stickers.
+</p>
 
-## Installation (self-hosted n8n)
+<p align="center">
+  <a href="https://www.npmjs.com/package/n8n-nodes-zalo-bot-platform"><img src="https://img.shields.io/npm/v/n8n-nodes-zalo-bot-platform?color=0068ff&label=npm" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/n8n-nodes-zalo-bot-platform"><img src="https://img.shields.io/npm/dm/n8n-nodes-zalo-bot-platform?color=0068ff" alt="npm downloads"></a>
+  <a href="https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/actions/workflows/ci.yml"><img src="https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/n8n-nodes-zalo-bot-platform?color=0068ff" alt="MIT license"></a>
+</p>
 
-**From the n8n UI:** Settings > Community Nodes > Install > `n8n-nodes-zalo-bot-platform`.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#examples">Examples</a> ·
+  <a href="https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/api-reference.md">API reference</a> ·
+  <a href="https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/troubleshooting.md">Troubleshooting</a> ·
+  <a href="https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/huong-dan-nhanh.md">Tiếng Việt</a>
+</p>
 
-**From the command line:**
+---
+
+```
+User messages your Zalo bot  →  Zalo Bot Platform Trigger  →  your logic / AI Agent  →  Zalo Bot Platform: Send Message
+```
+
+## Features
+
+- **Webhook trigger with zero setup.** Activating the workflow registers the webhook with Zalo,
+  verifies every request with a secret token, and removes the webhook on deactivation.
+- **Every Zalo Bot API method.** Text, photo, file, voice, sticker, typing indicator, bot info,
+  long polling and full webhook management, including `testWebhook`.
+- **Send files from anywhere.** Photos, voice and files go out from a public URL or straight from
+  a binary field of the previous node (HTTP Request, Google Drive, Read File...).
+- **Rich text.** Markdown or HTML parse mode, or fine-grained `text_styles` (bold, colours, sizes, lists).
+- **Private and group chats.** Filter by event type and chat type; replies land in the right conversation.
+- **AI Agent ready.** The action node is marked `usableAsTool`.
+
+## Quick start
+
+**1. Install** (self-hosted n8n ≥ 1.83)
+
+In n8n, open **Settings → Community Nodes → Install** and enter:
+
+```
+n8n-nodes-zalo-bot-platform
+```
+
+<details>
+<summary>Command line, Docker and queue mode</summary>
 
 ```bash
-cd ~/.n8n/nodes          # create it if missing
+cd ~/.n8n/nodes            # Docker: /home/node/.n8n/nodes inside the container
 npm install n8n-nodes-zalo-bot-platform
-# restart n8n
+# then restart n8n
 ```
 
-**Docker:** run the same `npm install` inside the container in `/home/node/.n8n/nodes`
-(a mounted volume keeps it across restarts), then restart the container.
+In queue mode, install the package on the main instance **and** every worker.
 
-**Without publishing to npm**, build a tarball and install it:
+</details>
 
-```bash
-npm install && npm run build && npm pack      # -> n8n-nodes-zalo-bot-platform-1.0.0.tgz
-cd ~/.n8n/nodes && npm install /path/to/n8n-nodes-zalo-bot-platform-1.0.0.tgz
-```
+**2. Create a bot and a credential**
 
-> **Queue mode:** install the node on the main instance and on every worker.
+Create a bot with Zalo Bot Creator ([guide](https://bot.zaloplatforms.com/docs/create-bot/)). Zalo sends
+you a **Bot Token** in the form `{bot_id}:{secret_key}`. In n8n, create a **Zalo Bot Platform API**
+credential and paste the token. The test button calls `getMe`.
 
-Requires n8n >= 1.83.
+**3. Build an echo bot**
 
-## Credentials
+| Node | Settings |
+|------|----------|
+| **Zalo Bot Platform Trigger** | Event: `Text Message` |
+| **Zalo Bot Platform** | Resource: `Message` · Operation: `Send Message` · Chat ID: `{{ $json.message.chat.id }}` · Text: `You said: {{ $json.message.text }}` |
 
-| Field | Description |
-|-------|-------------|
-| Bot Token | `{bot_id}:{secret_key}`, received after [creating a bot](https://bot.zaloplatforms.com/docs/create-bot/). Tested with `getMe`. |
+Activate the workflow and message your bot. Done.
 
-## Zalo Bot Platform Trigger
+> [!IMPORTANT]
+> Always reply to **`message.chat.id`**. `message.from.id` is the sender: in a group, replying to it
+> sends the answer to their private inbox instead of the group.
 
-Registers its webhook URL with Zalo when the workflow is activated (`setWebhook`), removes it on
-deactivation (`deleteWebhook`), and checks the `X-Bot-Api-Secret-Token` header on every request.
-The secret is derived from the token: `SHA256(botToken).hex().substring(0, 32)`.
+> [!TIP]
+> Behind Cloudflare? Zalo's `Java/1.8` User-Agent is blocked by default. See
+> [Cloudflare setup](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/troubleshooting.md#cloudflare),
+> then run **Webhook → Test** to confirm Zalo can reach n8n.
 
-**Event filter**
+## Nodes
 
-| Option | `event_name` |
-|--------|--------------|
-| Any Message | all |
-| Text Message | `message.text.received` |
-| Image Message | `message.image.received` |
-| Sticker Message | `message.sticker.received` |
-| Voice Message | `message.voice.received` |
-| File Message | `message.file.received` |
-| Link Message | `message.link.received` |
-| Unsupported Message | `message.unsupported.received` (sent instead of the content when the sender is in a protected group, e.g. a minor) |
+### Zalo Bot Platform Trigger
 
-**Chat type filter:** All (default), Private, Group.
+| Option | Values |
+|--------|--------|
+| Event | Any, Text, Image, Sticker, Voice, File, Link, Unsupported message |
+| Chat Type | All, Private, Group |
 
-Sample output (the `{ ok, result }` envelope is removed):
+Output (the `{ ok, result }` envelope is removed):
 
 ```json
 {
@@ -70,85 +108,51 @@ Sample output (the `{ ok, result }` envelope is removed):
     "date": 1791900030000,
     "message_type": "CHAT_TEXT",
     "from": { "id": "5c1e9a7d3b2f48a6e0d4", "is_bot": false, "display_name": "Nguyen Van A" },
-    "chat": { "chat_type": "PRIVATE", "id": "5c1e9a7d3b2f48a6e0d4" },
+    "chat": { "id": "5c1e9a7d3b2f48a6e0d4", "chat_type": "PRIVATE" },
     "text": "Xin chao"
   }
 }
 ```
 
-Type-specific fields: `text` (text), `photo_url`, `caption` (image), `sticker`, `sticker_url`
-(sticker), `voice_url` (voice), `file_url`, `file_name`, `file_size` (file), `link_url`,
-`title`, `description`, `thumbnail_url` (link). **Download `file_url` right away**: Zalo does
-not keep it valid.
+### Zalo Bot Platform
 
-| Expression | Returns |
-|------------|---------|
-| `{{ $json.message.chat.id }}` | Conversation ID, **use this to reply** |
-| `{{ $json.message.from.id }}` | Sender ID (replying to it from a group goes to their private inbox) |
-| `{{ $json.message.chat.chat_type }}` | `PRIVATE` or `GROUP` |
-| `{{ $json.message.text }}` | Text content |
+| Resource | Operations |
+|----------|------------|
+| **Message** | Send Message · Send Photo · Send File · Send Voice · Send Sticker · Send Chat Action |
+| **Bot** | Get Info · Get Updates |
+| **Webhook** | Set · Delete · Get Info · Test |
 
-Groups: the bot is added through the invite link in Zalo Bot Creator by a group admin, and only
-receives group messages that @mention it or reply to it. Group IDs start with `zgr-`. Guide in
-Vietnamese: [docs/huong-dan-chat.md](docs/huong-dan-chat.md).
+Parameters, limits and formats for each operation are in the
+[API reference](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/api-reference.md).
 
-## Zalo Bot Platform (action)
+## Examples
 
-All calls are `POST https://bot-api.zaloplatforms.com/bot{TOKEN}/{method}`.
+Import any of these with **Workflows → Import from File** (or copy the JSON and paste it on the canvas),
+then select your credential on each node.
 
-| Resource | Operation | API method | Parameters |
-|----------|-----------|------------|------------|
-| Message | Send Message | `sendMessage` | Chat ID, Text (1-2000), Options: Parse Mode (`markdown`/`html`), Text Styles (JSON) |
-| Message | Send Photo | `sendPhoto` | Chat ID, URL or binary (JPEG/PNG/WebP; 2MB URL, 10MB upload), Caption |
-| Message | Send File | `sendFile` | Chat ID, URL or binary (20MB URL, 50MB upload), File Name, Caption |
-| Message | Send Voice | `sendVoice` | Chat ID, URL or binary (.aac, 16MB) |
-| Message | Send Sticker | `sendSticker` | Chat ID, Sticker ID (from [stickers.zaloapp.com](https://stickers.zaloapp.com/)) |
-| Message | Send Chat Action | `sendChatAction` | Chat ID, Action (`typing`; `upload_photo` is "coming soon" at Zalo) |
-| Bot | Get Info | `getMe` | — |
-| Bot | Get Updates | `getUpdates` | Timeout (seconds) |
-| Webhook | Set | `setWebhook` | Webhook URL (public HTTPS), Secret Token (8-256) |
-| Webhook | Delete | `deleteWebhook` | — |
-| Webhook | Get Info | `getWebhookInfo` | — |
-| Webhook | Test | `testWebhook` | — (daily limit, error 426 when exceeded) |
+| Workflow | What it shows |
+|----------|---------------|
+| [group-reply](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/group-reply.workflow.json) | Reply in the same chat, private or group |
+| [typing-then-reply](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/typing-then-reply.workflow.json) | Show "typing…", then answer with styled text |
+| [send-file-from-url](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/send-file-from-url.workflow.json) | Download a file with HTTP Request and send it as an upload |
 
-**Binary input:** set *Input Source* to *Binary File* and *Input Binary Field* to the binary
-property (default `data`), e.g. the output of an HTTP Request node with *Response Format: File*.
-The file is sent as `multipart/form-data` in the field `photo`, `voice` or `file`.
+## Documentation
 
-**Text Styles** example: `[{"start":0,"len":5,"st":["b","c_db342e"]}]`. Codes: `b`, `i`, `u`,
-`s`, `f_13`/`f_15`/`f_18`/`f_20`, colours `c_15a85f`, `c_f7b503`, `c_f27806`, `c_db342e`, lists
-`lst_1`/`lst_2`, indent `ind_1`..`ind_5`. Offsets are UTF-16 code units. Ignored when Parse Mode
-is set.
+| | |
+|---|---|
+| [API reference](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/api-reference.md) | Every operation, parameter, limit and event field |
+| [Troubleshooting](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/troubleshooting.md) | Cloudflare, webhook outcomes, common errors |
+| [Hướng dẫn nhanh](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/huong-dan-nhanh.md) | Cài đặt và tạo bot đầu tiên (tiếng Việt) |
+| [Chat riêng và nhóm](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/huong-dan-chat.md) | `chat.id` vs `from.id`, bot trong nhóm, bộ nhớ AI Agent (tiếng Việt) |
+| [Zalo Bot Platform docs](https://bot.zaloplatforms.com/docs/build-your-bot/) | Official API documentation |
 
-Every send counts toward the bot's monthly message quota. `getUpdates` only works when no webhook
-is set, so call Webhook > Delete first.
+## Contributing
 
-## Cloudflare
-
-Zalo calls webhooks with `User-Agent: Java/1.8.x`, which Cloudflare blocks by default. For URI
-path containing `/webhook`: skip managed WAF rules, and disable Browser Integrity Check. Then run
-Webhook > Test: `webhook.ok` means Zalo reaches n8n; `webhook.http.403` means it is still blocked.
-
-## Troubleshooting
-
-| Problem | Fix |
-|---------|-----|
-| Trigger receives nothing | Cloudflare rules above; run Webhook > Test |
-| Bot replies in private inbox, not the group | Chat ID must be `{{ $json.message.chat.id }}` |
-| Group messages never trigger | @mention the bot or reply to its message |
-| Second workflow stops the first | Both use the same bot: one webhook per bot |
-| `getUpdates` empty or failing | Delete the webhook first |
-| 401 on credential test | Wrong or revoked token |
-| Node missing on workers | Install on every container |
-
-## Development
-
-```bash
-npm install
-npm test        # builds, then runs test/*.test.js against dist/
-npm run lint    # n8n community node rules
-```
+Issues and pull requests are welcome. See
+[CONTRIBUTING.md](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/CONTRIBUTING.md)
+and the [changelog](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/LICENSE).
+Not affiliated with Zalo or VNG.

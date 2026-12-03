@@ -1,0 +1,55 @@
+{
+	"name": "Zalo Bot - send a downloaded file",
+	"nodes": [
+		{
+			"parameters": {
+				"event": "message.text.received",
+				"chatType": "all"
+			},
+			"name": "Zalo Bot Platform Trigger",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatformTrigger",
+			"typeVersion": 1,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+				"options": {
+					"response": {
+						"response": {
+							"responseFormat": "file"
+						}
+					}
+				}
+			},
+			"name": "Download PDF",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [240, 0]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendFile",
+				"chatId": "={{ $('Zalo Bot Platform Trigger').item.json.message.chat.id }}",
+				"inputSource": "binary",
+				"binaryPropertyName": "data",
+				"fileName": "sample.pdf",
+				"caption": "Here is your document"
+			},
+			"name": "Send file",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+			"typeVersion": 1,
+			"position": [480, 0]
+		}
+	],
+	"connections": {
+		"Zalo Bot Platform Trigger": {
+			"main": [[{ "node": "Download PDF", "type": "main", "index": 0 }]]
+		},
+		"Download PDF": {
+			"main": [[{ "node": "Send file", "type": "main", "index": 0 }]]
+		}
+	},
+	"settings": {}
+}
