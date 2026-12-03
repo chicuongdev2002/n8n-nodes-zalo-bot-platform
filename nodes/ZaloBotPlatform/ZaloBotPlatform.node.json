@@ -1,0 +1,13 @@
+{
+	"node": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Communication"],
+	"resources": {
+		"primaryDocumentation": [
+			{
+				"url": "https://bot.zaloplatforms.com/docs/build-your-bot/"
+			}
+		]
+	}
+}

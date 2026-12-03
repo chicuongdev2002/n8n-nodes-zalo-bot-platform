@@ -1,0 +1,33 @@
+{
+	"name": "Zalo Bot - reply in group",
+	"nodes": [
+		{
+			"parameters": {
+				"event": "message.text.received",
+				"chatType": "all"
+			},
+			"name": "Zalo Bot Platform Trigger",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatformTrigger",
+			"typeVersion": 1,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendMessage",
+				"chatId": "={{ $json.message.chat.id }}",
+				"text": "=Đã nhận ({{ $json.message.chat.chat_type }}): {{ $json.message.text }}"
+			},
+			"name": "Reply in same chat",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+			"typeVersion": 1,
+			"position": [260, 0]
+		}
+	],
+	"connections": {
+		"Zalo Bot Platform Trigger": {
+			"main": [[{ "node": "Reply in same chat", "type": "main", "index": 0 }]]
+		}
+	},
+	"settings": {}
+}
