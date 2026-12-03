@@ -4,10 +4,11 @@
 
 Documentation and examples. The node code is unchanged from 1.0.2.
 
-- Proactive notifications: importable workflows that push **Gmail**, **Jira**, **Google Meet**
-  (Calendar reminders) and **GitLab** events to Zalo, plus a `/id` workflow to find the chat ID to
-  send to. Guide in Vietnamese: [docs/thong-bao-chu-dong.md](docs/thong-bao-chu-dong.md).
-- Tests run the Code nodes of these workflows against sample Gmail, Jira, Calendar and GitLab payloads.
+- Proactive notifications: one importable workflow,
+  [examples/zalo-notifications.workflow.json](examples/zalo-notifications.workflow.json), pushes
+  **Gmail**, **Jira**, **Google Meet** (Calendar reminders) and **GitLab** events to Zalo, and replies
+  to `/id` with the chat ID to send to. Guide in Vietnamese: [docs/thong-bao-chu-dong.md](docs/thong-bao-chu-dong.md).
+- Tests check the workflow's wiring and run its Code nodes against sample Gmail, Jira, Calendar and GitLab payloads.
 
 ## 1.0.2
 

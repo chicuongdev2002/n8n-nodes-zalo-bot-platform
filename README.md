@@ -137,11 +137,7 @@ then select your credential on each node.
 | [group-reply](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/group-reply.workflow.json) | Reply in the same chat, private or group |
 | [typing-then-reply](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/typing-then-reply.workflow.json) | Show "typing…", then answer with styled text |
 | [send-file-from-url](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/send-file-from-url.workflow.json) | Download a file with HTTP Request and send it as an upload |
-| [notify-gmail](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-gmail.workflow.json) | New important or starred email |
-| [notify-jira](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-jira.workflow.json) | Issue created, assigned to you, status changes, mentions |
-| [notify-google-meet](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-google-meet.workflow.json) | Reminder before a meeting with a Google Meet link |
-| [notify-gitlab](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-gitlab.workflow.json) | Failed pipelines, merge requests, mentions |
-| [notify-get-chat-id](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-get-chat-id.workflow.json) | Send `/id` to the bot to get the chat ID the notifications go to |
+| [zalo-notifications](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/zalo-notifications.workflow.json) | **One workflow** that pushes Gmail, Jira, Google Meet reminders and GitLab events to Zalo, and answers `/id` with the chat ID ([guide](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/thong-bao-chu-dong.md), Vietnamese) |
 
 ## Documentation
 

@@ -1,0 +1,489 @@
+{
+	"name": "Zalo notifications - Gmail, Jira, Google Meet, GitLab",
+	"nodes": [
+		{
+			"id": "00000000-0000-4000-8000-000000000110",
+			"name": "Read me",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				380,
+				-260
+			],
+			"parameters": {
+				"width": 520,
+				"height": 220,
+				"content": "## Zalo notifications\n1. Chọn credential cho từng trigger. **Nguồn nào không dùng thì bấm chọn node trigger đó rồi nhấn D để tắt.**\n2. Bật workflow, nhắn `/id` cho bot (trong nhóm: tag bot rồi gõ `/id`) để lấy chat ID.\n3. Dán chat ID vào **Config → ZALO_CHAT_ID**.\n\nHướng dẫn: docs/thong-bao-chu-dong.md"
+			}
+		},
+		{
+			"parameters": {
+				"event": "message.text.received",
+				"chatType": "all"
+			},
+			"name": "Zalo Bot Platform Trigger",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatformTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				0
+			],
+			"webhookId": "00000000-0000-4000-8000-000000000001",
+			"id": "00000000-0000-4000-8000-000000000002"
+		},
+		{
+			"parameters": {
+				"pollTimes": {
+					"item": [
+						{
+							"mode": "everyMinute"
+						}
+					]
+				},
+				"simple": true,
+				"filters": {
+					"readStatus": "unread",
+					"q": "is:important OR is:starred"
+				},
+				"options": {}
+			},
+			"name": "Gmail Trigger",
+			"type": "n8n-nodes-base.gmailTrigger",
+			"typeVersion": 1.3,
+			"position": [
+				0,
+				200
+			],
+			"id": "00000000-0000-4000-8000-000000000007"
+		},
+		{
+			"parameters": {
+				"jiraVersion": "cloud",
+				"events": [
+					"jira:issue_created",
+					"jira:issue_updated",
+					"comment_created"
+				],
+				"additionalFields": {
+					"filter": "assignee = currentUser() OR reporter = currentUser()"
+				}
+			},
+			"name": "Jira Trigger",
+			"type": "n8n-nodes-base.jiraTrigger",
+			"typeVersion": 1.1,
+			"position": [
+				0,
+				400
+			],
+			"webhookId": "00000000-0000-4000-8000-000000000011",
+			"id": "00000000-0000-4000-8000-000000000015"
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"field": "minutes",
+							"minutesInterval": 1
+						}
+					]
+				}
+			},
+			"name": "Every minute",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [
+				0,
+				600
+			],
+			"id": "00000000-0000-4000-8000-000000000022"
+		},
+		{
+			"parameters": {
+				"resource": "event",
+				"operation": "getAll",
+				"calendar": {
+					"__rl": true,
+					"mode": "id",
+					"value": "primary"
+				},
+				"returnAll": true,
+				"timeMin": "={{ $now.toISO() }}",
+				"timeMax": "={{ $now.plus({ minutes: 15 }).toISO() }}",
+				"options": {}
+			},
+			"name": "Upcoming events",
+			"type": "n8n-nodes-base.googleCalendar",
+			"typeVersion": 1.3,
+			"position": [
+				220,
+				600
+			],
+			"alwaysOutputData": true,
+			"id": "00000000-0000-4000-8000-000000000024"
+		},
+		{
+			"parameters": {
+				"authentication": "accessToken",
+				"owner": "your-group",
+				"repository": "your-project",
+				"events": [
+					"pipeline",
+					"merge_requests",
+					"note",
+					"issues"
+				]
+			},
+			"name": "GitLab Trigger",
+			"type": "n8n-nodes-base.gitlabTrigger",
+			"typeVersion": 1.1,
+			"position": [
+				0,
+				800
+			],
+			"webhookId": "00000000-0000-4000-8000-000000000027",
+			"id": "00000000-0000-4000-8000-000000000031"
+		},
+		{
+			"parameters": {
+				"mode": "manual",
+				"assignments": {
+					"assignments": [
+						{
+							"id": "00000000-0000-4000-8000-000000000101",
+							"name": "ZALO_CHAT_ID",
+							"value": "",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000102",
+							"name": "SKIP_SENDERS",
+							"value": "noreply, no-reply, newsletter",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000103",
+							"name": "JIRA_BASE_URL",
+							"value": "https://your-team.atlassian.net",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000104",
+							"name": "MY_ACCOUNT_ID",
+							"value": "",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000105",
+							"name": "REMIND_MINUTES",
+							"value": "10",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000106",
+							"name": "TIMEZONE",
+							"value": "Asia/Ho_Chi_Minh",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000107",
+							"name": "SUCCESS_BRANCHES",
+							"value": "main",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000108",
+							"name": "MY_USERNAME",
+							"value": "",
+							"type": "string"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"name": "Config",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [
+				460,
+				400
+			],
+			"notes": "Điền ZALO_CHAT_ID và các tuỳ chọn ở đây",
+			"notesInFlow": true,
+			"id": "00000000-0000-4000-8000-000000000008"
+		},
+		{
+			"parameters": {
+				"mode": "expression",
+				"numberOutputs": 5,
+				"output": "={{ $('Zalo Bot Platform Trigger').isExecuted ? 0 : $('Gmail Trigger').isExecuted ? 1 : $('Jira Trigger').isExecuted ? 2 : $('Upcoming events').isExecuted ? 3 : 4 }}"
+			},
+			"name": "Which source?",
+			"type": "n8n-nodes-base.switch",
+			"typeVersion": 3.2,
+			"id": "00000000-0000-4000-8000-000000000109",
+			"position": [
+				680,
+				400
+			]
+		},
+		{
+			"parameters": {
+				"jsCode": "// Message the bot \"/id\" (in a group: tag the bot, then /id) to get the chat ID\n// that the notification workflows send to.\nreturn $input.all()\n\t.filter((item) => /(^|\\s)\\/id\\b/i.test(item.json.message?.text ?? ''))\n\t.map((item) => {\n\t\tconst m = item.json.message;\n\t\tconst where = m.chat.chat_type === 'GROUP' ? 'nhóm này' : 'bạn';\n\t\treturn { json: {\n\t\t\tchatId: m.chat.id,\n\t\t\ttext: `Chat ID của ${where}:\\n${m.chat.id}\\n\\nDán giá trị này vào ô ZALO_CHAT_ID trong node Config của các workflow thông báo.`,\n\t\t} };\n\t});\n"
+			},
+			"name": "Reply with chat ID",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				920,
+				0
+			],
+			"id": "00000000-0000-4000-8000-000000000003"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Zalo caps a message at 2000 characters.\nconst clip = (s, n = 2000) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n\nconst cfg = $('Config').first().json;\nconst skip = String(cfg.SKIP_SENDERS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);\n\nreturn $input.all().flatMap((item) => {\n\tconst m = item.json;\n\tconst from = String(m.From || m.from || '');\n\tif (skip.some((s) => from.toLowerCase().includes(s))) return [];\n\tconst subject = m.Subject || m.subject || '(không tiêu đề)';\n\tconst link = m.threadId ? `https://mail.google.com/mail/u/0/#inbox/${m.threadId}` : '';\n\treturn [{ json: { text: clip(`📧 ${subject}\\n👤 ${from}\\n\\n${clip(m.snippet, 400)}${link ? '\\n🔗 ' + link : ''}`) } }];\n});\n"
+			},
+			"name": "Format email",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				920,
+				200
+			],
+			"id": "00000000-0000-4000-8000-000000000009"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Zalo caps a message at 2000 characters.\nconst clip = (s, n = 2000) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n\nconst cfg = $('Config').first().json;\nconst base = String(cfg.JIRA_BASE_URL || '').replace(/\\/$/, '');\nconst me = String(cfg.MY_ACCOUNT_ID || '');\n\nreturn $input.all().flatMap((item) => {\n\tconst b = item.json.body ?? item.json;\n\tconst issue = b.issue;\n\tif (!issue) return [];\n\tconst f = issue.fields || {};\n\tconst actor = b.user?.displayName || b.comment?.author?.displayName || 'Ai đó';\n\t// Do not notify about your own actions.\n\tif (me && (b.user?.accountId === me || b.comment?.author?.accountId === me)) return [];\n\tconst head = `[${issue.key}] ${f.summary || ''}`;\n\tconst link = base ? `\\n🔗 ${base}/browse/${issue.key}` : '';\n\tlet text = '';\n\n\tif (b.webhookEvent === 'jira:issue_created') {\n\t\ttext = `🆕 Issue mới: ${head}\\n👤 ${actor} · ${f.issuetype?.name || ''} · ${f.priority?.name || ''}`;\n\t} else if (b.webhookEvent === 'jira:issue_updated') {\n\t\tconst changes = (b.changelog?.items || []).filter((c) => ['status', 'assignee', 'priority'].includes(c.field));\n\t\tif (!changes.length) return [];\n\t\tconst assignedToMe = changes.some((c) => c.field === 'assignee' && me && c.to === me);\n\t\tconst lines = changes.map((c) => `• ${c.field}: ${c.fromString || '—'} → ${c.toString || '—'}`).join('\\n');\n\t\ttext = `${assignedToMe ? '📌 Bạn được giao: ' : '✏️ Cập nhật: '}${head}\\n${lines}\\n👤 ${actor}`;\n\t} else if (b.webhookEvent === 'comment_created') {\n\t\tconst body = String(b.comment?.body || '').replace(/\\[~accountid:[^\\]]+\\]/g, '@…');\n\t\tconst mentioned = me && String(b.comment?.body || '').includes(`[~accountid:${me}]`);\n\t\ttext = `${mentioned ? '📣 Bạn được nhắc trong ' : '💬 Comment mới ở '}${head}\\n👤 ${actor}: ${clip(body, 500)}`;\n\t} else {\n\t\treturn [];\n\t}\n\treturn [{ json: { text: clip(text + link) } }];\n});\n"
+			},
+			"name": "Format Jira event",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				920,
+				400
+			],
+			"id": "00000000-0000-4000-8000-000000000017"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Zalo caps a message at 2000 characters.\nconst clip = (s, n = 2000) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n\nconst cfg = $('Config').first().json;\nconst remindMs = Number(cfg.REMIND_MINUTES || 10) * 60000;\nconst now = Date.now();\n// Remember what was already sent, so each meeting is announced once.\n// Static data persists only for active (production) executions.\nconst store = $getWorkflowStaticData('global');\nstore.sent = store.sent || {};\nfor (const [k, t] of Object.entries(store.sent)) if (t < now - 86400000) delete store.sent[k];\n\nconst fmt = (d) => new Date(d).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: cfg.TIMEZONE || 'Asia/Ho_Chi_Minh' });\n\nreturn $input.all().flatMap((item) => {\n\tconst e = item.json;\n\tif (!e || !e.id || !e.start?.dateTime || e.status === 'cancelled') return [];\n\tconst me = (e.attendees || []).find((a) => a.self);\n\tif (me && me.responseStatus === 'declined') return [];\n\tconst meet = e.hangoutLink || (e.conferenceData?.entryPoints || []).find((p) => p.entryPointType === 'video')?.uri;\n\tif (!meet) return [];\n\tconst start = Date.parse(e.start.dateTime);\n\tconst key = e.id + '@' + e.start.dateTime;\n\tif (start - now > remindMs || start < now - 60000 || store.sent[key]) return [];\n\tstore.sent[key] = start;\n\tconst mins = Math.max(0, Math.round((start - now) / 60000));\n\tconst who = (e.attendees || []).filter((a) => !a.self).length;\n\treturn [{ json: { text: clip(`⏰ ${mins ? mins + ' phút nữa' : 'Bắt đầu ngay'}: ${e.summary || 'Cuộc họp'}\\n🕘 ${fmt(e.start.dateTime)} – ${fmt(e.end?.dateTime || e.start.dateTime)}${who ? ' · ' + who + ' người' : ''}\\n🎥 ${meet}`) } }];\n});\n"
+			},
+			"name": "Pick meetings to remind",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				920,
+				600
+			],
+			"id": "00000000-0000-4000-8000-000000000025"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Zalo caps a message at 2000 characters.\nconst clip = (s, n = 2000) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n\nconst cfg = $('Config').first().json;\nconst watch = String(cfg.SUCCESS_BRANCHES || '').split(',').map((s) => s.trim()).filter(Boolean);\nconst me = String(cfg.MY_USERNAME || '');\n\nreturn $input.all().flatMap((item) => {\n\tconst b = item.json.body ?? item.json;\n\tconst a = b.object_attributes || {};\n\tconst project = b.project?.path_with_namespace || '';\n\tconst actor = b.user?.name || b.user?.username || '';\n\tif (me && b.user?.username === me && b.object_kind !== 'pipeline') return [];\n\tlet text = '';\n\n\tif (b.object_kind === 'pipeline') {\n\t\tconst url = a.url || (b.project?.web_url ? `${b.project.web_url}/-/pipelines/${a.id}` : '');\n\t\tconst head = `${project}@${a.ref} · pipeline #${a.id}`;\n\t\tconst commit = b.commit?.title ? `\\n📝 ${b.commit.title}` : '';\n\t\tif (a.status === 'failed') {\n\t\t\tconst jobs = (b.builds || []).filter((j) => j.status === 'failed').map((j) => j.name);\n\t\t\ttext = `❌ Pipeline LỖI: ${head}${jobs.length ? '\\n💥 ' + jobs.join(', ') : ''}${commit}\\n👤 ${actor}\\n🔗 ${url}`;\n\t\t} else if (a.status === 'success' && watch.includes(a.ref)) {\n\t\t\ttext = `✅ Pipeline xanh: ${head}${commit}\\n🔗 ${url}`;\n\t\t}\n\t} else if (b.object_kind === 'merge_request') {\n\t\tconst head = `!${a.iid} ${a.title}\\n🌿 ${a.source_branch} → ${a.target_branch} · ${project}\\n👤 ${actor}\\n🔗 ${a.url}`;\n\t\tconst reviewers = (b.reviewers || []).map((r) => r.username);\n\t\tif (a.action === 'open') text = `🆕 MR mới${me && reviewers.includes(me) ? ' (bạn là reviewer)' : ''}: ${head}`;\n\t\telse if (a.action === 'merge') text = `🔀 Đã merge: ${head}`;\n\t\telse if (a.action === 'approved') text = `👍 MR được approve: ${head}`;\n\t\telse if (a.action === 'update' && me && (b.changes?.reviewers?.current || []).some((r) => r.username === me)) text = `👀 Bạn được nhờ review: ${head}`;\n\t} else if (b.object_kind === 'note') {\n\t\tconst on = b.merge_request ? `MR !${b.merge_request.iid} ${b.merge_request.title}` : b.issue ? `issue #${b.issue.iid} ${b.issue.title}` : a.noteable_type;\n\t\tconst mentioned = me && String(a.note || '').includes('@' + me);\n\t\ttext = `${mentioned ? '📣 Bạn được nhắc ở ' : '💬 Comment ở '}${on}\\n👤 ${actor}: ${clip(a.note, 500)}\\n🔗 ${a.url}`;\n\t} else if (b.object_kind === 'issue' && a.action === 'open') {\n\t\ttext = `🐞 Issue mới #${a.iid}: ${a.title} · ${project}\\n👤 ${actor}\\n🔗 ${a.url}`;\n\t}\n\treturn text ? [{ json: { text: clip(text) } }] : [];\n});\n"
+			},
+			"name": "Format GitLab event",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				920,
+				800
+			],
+			"id": "00000000-0000-4000-8000-000000000033"
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendMessage",
+				"chatId": "={{ $json.chatId || $('Config').first().json.ZALO_CHAT_ID }}",
+				"text": "={{ $json.text }}"
+			},
+			"name": "Send to Zalo",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+			"typeVersion": 1,
+			"position": [
+				1180,
+				400
+			],
+			"id": "00000000-0000-4000-8000-000000000010"
+		}
+	],
+	"connections": {
+		"Zalo Bot Platform Trigger": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Gmail Trigger": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Jira Trigger": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Every minute": {
+			"main": [
+				[
+					{
+						"node": "Upcoming events",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Upcoming events": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GitLab Trigger": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Config": {
+			"main": [
+				[
+					{
+						"node": "Which source?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Which source?": {
+			"main": [
+				[
+					{
+						"node": "Reply with chat ID",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Format email",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Format Jira event",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Pick meetings to remind",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Format GitLab event",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Reply with chat ID": {
+			"main": [
+				[
+					{
+						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Format email": {
+			"main": [
+				[
+					{
+						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Format Jira event": {
+			"main": [
+				[
+					{
+						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Pick meetings to remind": {
+			"main": [
+				[
+					{
+						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Format GitLab event": {
+			"main": [
+				[
+					{
+						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}

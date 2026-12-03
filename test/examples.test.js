@@ -1,4 +1,4 @@
-// Runs the Code nodes embedded in examples/notify-*.workflow.json against sample payloads,
+// Runs the Code nodes embedded in examples/zalo-notifications.workflow.json against sample payloads,
 // with minimal stand-ins for n8n's $input, $() and $getWorkflowStaticData.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const EXAMPLES = path.join(__dirname, '..', 'examples');
+const WF = 'zalo-notifications.workflow.json';
 
 function load(file) {
 	return JSON.parse(fs.readFileSync(path.join(EXAMPLES, file), 'utf8'));
@@ -34,36 +35,73 @@ function runCode(file, name, items, { config = {}, staticData = {} } = {}) {
 	return fn($input, $, $getWorkflowStaticData).map((i) => i.json);
 }
 
-describe('examples: every notify workflow is well formed', () => {
-	for (const file of fs.readdirSync(EXAMPLES).filter((f) => f.startsWith('notify-'))) {
-		it(file, () => {
-			const wf = load(file);
-			const names = new Set(wf.nodes.map((n) => n.name));
-			for (const [from, conn] of Object.entries(wf.connections)) {
-				assert.ok(names.has(from), from);
-				for (const out of conn.main) for (const c of out) assert.ok(names.has(c.node), c.node);
-			}
-			const send = wf.nodes.find((n) => n.type === 'n8n-nodes-zalo-bot-platform.zaloBotPlatform');
-			assert.equal(send.parameters.operation, 'sendMessage');
-			assert.equal(send.parameters.text, '={{ $json.text }}');
-			for (const n of wf.nodes.filter((x) => x.type === 'n8n-nodes-base.code')) {
-				assert.doesNotThrow(() => new Function('$input', '$', '$getWorkflowStaticData', n.parameters.jsCode), n.name);
-			}
-		});
-	}
+describe('examples: zalo-notifications workflow', () => {
+	const wf = load(WF);
+	const byName = Object.fromEntries(wf.nodes.map((n) => [n.name, n]));
+
+	it('every connection points to an existing node', () => {
+		for (const [from, conn] of Object.entries(wf.connections)) {
+			assert.ok(byName[from], from);
+			for (const out of conn.main) for (const c of out) assert.ok(byName[c.node], c.node);
+		}
+	});
+
+	it('every source goes through Config, then the router', () => {
+		for (const src of ['Zalo Bot Platform Trigger', 'Gmail Trigger', 'Jira Trigger', 'Upcoming events', 'GitLab Trigger']) {
+			assert.equal(wf.connections[src].main[0][0].node, 'Config', src);
+		}
+		assert.equal(wf.connections['Every minute'].main[0][0].node, 'Upcoming events');
+		assert.equal(wf.connections.Config.main[0][0].node, 'Which source?');
+	});
+
+	it('the router sends each source to its formatter, in output order', () => {
+		const outs = wf.connections['Which source?'].main.map((o) => o[0].node);
+		assert.deepEqual(outs, ['Reply with chat ID', 'Format email', 'Format Jira event', 'Pick meetings to remind', 'Format GitLab event']);
+		const expr = byName['Which source?'].parameters.output.replace(/^=\{\{|\}\}$/g, '');
+		const pick = (ran) => new Function('$', `return ${expr}`)((n) => ({ isExecuted: n === ran }));
+		assert.equal(pick('Zalo Bot Platform Trigger'), 0);
+		assert.equal(pick('Gmail Trigger'), 1);
+		assert.equal(pick('Jira Trigger'), 2);
+		assert.equal(pick('Upcoming events'), 3);
+		assert.equal(pick('GitLab Trigger'), 4);
+		for (const name of outs) assert.equal(wf.connections[name].main[0][0].node, 'Send to Zalo');
+	});
+
+	it('Send to Zalo answers /id in the asking chat, and sends everything else to ZALO_CHAT_ID', () => {
+		const send = byName['Send to Zalo'];
+		assert.equal(send.type, 'n8n-nodes-zalo-bot-platform.zaloBotPlatform');
+		assert.equal(send.parameters.text, '={{ $json.text }}');
+		const expr = send.parameters.chatId.replace(/^=\{\{|\}\}$/g, '');
+		const chat = (json) => new Function('$json', '$', `return ${expr}`)(json, () => ({ first: () => ({ json: { ZALO_CHAT_ID: 'me' } }) }));
+		assert.equal(chat({ text: 'x', chatId: 'zgr-9' }), 'zgr-9');
+		assert.equal(chat({ text: 'x' }), 'me');
+	});
+
+	it('Config has every setting the formatters read', () => {
+		const names = byName.Config.parameters.assignments.assignments.map((a) => a.name);
+		const code = wf.nodes.filter((n) => n.type === 'n8n-nodes-base.code').map((n) => n.parameters.jsCode).join('\n');
+		for (const used of new Set([...code.matchAll(/cfg\.([A-Z_]+)/g)].map((m) => m[1]))) assert.ok(names.includes(used), used);
+		assert.ok(names.includes('ZALO_CHAT_ID'));
+	});
+
+	it('Code nodes compile', () => {
+		for (const n of wf.nodes.filter((x) => x.type === 'n8n-nodes-base.code')) {
+			assert.doesNotThrow(() => new Function('$input', '$', '$getWorkflowStaticData', n.parameters.jsCode), n.name);
+		}
+	});
 });
 
 describe('examples: /id', () => {
 	const msg = (text, chat) => ({ event_name: 'message.text.received', message: { text, chat, from: { id: 'u1' } } });
 
 	it('answers /id with the group chat ID, even after an @mention', () => {
-		const [out] = runCode('notify-get-chat-id.workflow.json', 'Reply with chat ID', [msg('@Bot Notify /id', { id: 'zgr-1', chat_type: 'GROUP' })]);
+		const [out] = runCode(WF, 'Reply with chat ID', [msg('@Bot Notify /id', { id: 'zgr-1', chat_type: 'GROUP' })]);
 		assert.equal(out.chatId, 'zgr-1');
 		assert.match(out.text, /nhóm này:\nzgr-1/);
 	});
 
 	it('ignores other text', () => {
-		assert.deepEqual(runCode('notify-get-chat-id.workflow.json', 'Reply with chat ID', [msg('hello', { id: 'u1', chat_type: 'PRIVATE' })]), []);
+		assert.deepEqual(runCode(WF, 'Reply with chat ID', [msg('hello', { id: 'u1', chat_type: 'PRIVATE' })]), []);
 	});
 });
 
@@ -71,16 +109,16 @@ describe('examples: Gmail', () => {
 	const mail = { id: 'm1', threadId: 't1', snippet: 'Hi, the invoice is attached', From: 'Alice <alice@corp.com>', Subject: 'Invoice 12' };
 
 	it('formats subject, sender, snippet and link', () => {
-		const [out] = runCode('notify-gmail.workflow.json', 'Format email', [mail]);
+		const [out] = runCode(WF, 'Format email', [mail]);
 		assert.equal(out.text, '📧 Invoice 12\n👤 Alice <alice@corp.com>\n\nHi, the invoice is attached\n🔗 https://mail.google.com/mail/u/0/#inbox/t1');
 	});
 
 	it('skips senders listed in SKIP_SENDERS', () => {
-		assert.deepEqual(runCode('notify-gmail.workflow.json', 'Format email', [{ ...mail, From: 'GitHub <noreply@github.com>' }]), []);
+		assert.deepEqual(runCode(WF, 'Format email', [{ ...mail, From: 'GitHub <noreply@github.com>' }]), []);
 	});
 
 	it('keeps the message under 2000 characters', () => {
-		const [out] = runCode('notify-gmail.workflow.json', 'Format email', [{ ...mail, Subject: 'x'.repeat(3000) }]);
+		const [out] = runCode(WF, 'Format email', [{ ...mail, Subject: 'x'.repeat(3000) }]);
 		assert.ok(out.text.length <= 2000);
 	});
 });
@@ -88,7 +126,7 @@ describe('examples: Gmail', () => {
 describe('examples: Jira', () => {
 	const cfg = { config: { JIRA_BASE_URL: 'https://acme.atlassian.net/', MY_ACCOUNT_ID: 'me-1' } };
 	const issue = { key: 'APP-7', fields: { summary: 'Login fails', issuetype: { name: 'Bug' }, priority: { name: 'High' } } };
-	const run = (body) => runCode('notify-jira.workflow.json', 'Format Jira event', [body], cfg);
+	const run = (body) => runCode(WF, 'Format Jira event', [body], cfg);
 
 	it('issue created', () => {
 		const [out] = run({ webhookEvent: 'jira:issue_created', issue, user: { displayName: 'Bob', accountId: 'b' } });
@@ -133,7 +171,7 @@ describe('examples: Google Meet reminder', () => {
 		attendees: [{ email: 'me@x', self: true, responseStatus: 'accepted' }, { email: 'a@x' }, { email: 'b@x' }],
 		...over,
 	});
-	const run = (events, staticData = {}) => runCode('notify-google-meet.workflow.json', 'Pick meetings to remind', events, { staticData });
+	const run = (events, staticData = {}) => runCode(WF, 'Pick meetings to remind', events, { staticData });
 
 	it('reminds about a Meet starting within REMIND_MINUTES', () => {
 		const [out] = run([event()]);
@@ -169,7 +207,7 @@ describe('examples: Google Meet reminder', () => {
 describe('examples: GitLab', () => {
 	const cfg = { config: { MY_USERNAME: 'cuong' } };
 	const project = { path_with_namespace: 'team/api', web_url: 'https://gitlab.com/team/api' };
-	const run = (body) => runCode('notify-gitlab.workflow.json', 'Format GitLab event', [body], cfg);
+	const run = (body) => runCode(WF, 'Format GitLab event', [body], cfg);
 
 	it('failed pipeline lists the failed jobs', () => {
 		const [out] = run({
