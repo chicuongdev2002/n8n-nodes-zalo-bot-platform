@@ -1,0 +1,76 @@
+{
+	"name": "Zalo notify 0 - get chat ID",
+	"nodes": [
+		{
+			"parameters": {
+				"event": "message.text.received",
+				"chatType": "all"
+			},
+			"name": "Zalo Bot Platform Trigger",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatformTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				0
+			],
+			"webhookId": "00000000-0000-4000-8000-000000000001",
+			"id": "00000000-0000-4000-8000-000000000002"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Message the bot \"/id\" (in a group: tag the bot, then /id) to get the chat ID\n// that the notification workflows send to.\nreturn $input.all()\n\t.filter((item) => /(^|\\s)\\/id\\b/i.test(item.json.message?.text ?? ''))\n\t.map((item) => {\n\t\tconst m = item.json.message;\n\t\tconst where = m.chat.chat_type === 'GROUP' ? 'nhóm này' : 'bạn';\n\t\treturn { json: {\n\t\t\tchatId: m.chat.id,\n\t\t\ttext: `Chat ID của ${where}:\\n${m.chat.id}\\n\\nDán giá trị này vào ô ZALO_CHAT_ID trong node Config của các workflow thông báo.`,\n\t\t} };\n\t});\n"
+			},
+			"name": "Reply with chat ID",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				240,
+				0
+			],
+			"id": "00000000-0000-4000-8000-000000000003"
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendMessage",
+				"chatId": "={{ $json.chatId }}",
+				"text": "={{ $json.text }}"
+			},
+			"name": "Send to Zalo",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+			"typeVersion": 1,
+			"position": [
+				480,
+				0
+			],
+			"id": "00000000-0000-4000-8000-000000000004"
+		}
+	],
+	"connections": {
+		"Zalo Bot Platform Trigger": {
+			"main": [
+				[
+					{
+						"node": "Reply with chat ID",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Reply with chat ID": {
+			"main": [
+				[
+					{
+						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}

@@ -41,6 +41,8 @@ User messages your Zalo bot  →  Zalo Bot Platform Trigger  →  your logic / A
 - **Rich text.** Markdown or HTML parse mode, or fine-grained `text_styles` (bold, colours, sizes, lists).
 - **Private and group chats.** Filter by event type and chat type; replies land in the right conversation.
 - **AI Agent ready.** The action node is marked `usableAsTool`.
+- **Proactive notifications.** Push Gmail, Jira, Google Meet and GitLab events to a person or a group,
+  with ready-made workflows.
 
 ## Quick start
 
@@ -135,6 +137,11 @@ then select your credential on each node.
 | [group-reply](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/group-reply.workflow.json) | Reply in the same chat, private or group |
 | [typing-then-reply](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/typing-then-reply.workflow.json) | Show "typing…", then answer with styled text |
 | [send-file-from-url](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/send-file-from-url.workflow.json) | Download a file with HTTP Request and send it as an upload |
+| [notify-gmail](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-gmail.workflow.json) | New important or starred email |
+| [notify-jira](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-jira.workflow.json) | Issue created, assigned to you, status changes, mentions |
+| [notify-google-meet](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-google-meet.workflow.json) | Reminder before a meeting with a Google Meet link |
+| [notify-gitlab](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-gitlab.workflow.json) | Failed pipelines, merge requests, mentions |
+| [notify-get-chat-id](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/examples/notify-get-chat-id.workflow.json) | Send `/id` to the bot to get the chat ID the notifications go to |
 
 ## Documentation
 
@@ -144,6 +151,7 @@ then select your credential on each node.
 | [Troubleshooting](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/troubleshooting.md) | Cloudflare, webhook outcomes, common errors |
 | [Hướng dẫn nhanh](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/huong-dan-nhanh.md) | Cài đặt và tạo bot đầu tiên (tiếng Việt) |
 | [Chat riêng và nhóm](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/huong-dan-chat.md) | `chat.id` vs `from.id`, bot trong nhóm, bộ nhớ AI Agent (tiếng Việt) |
+| [Thông báo chủ động](https://github.com/chicuongdev2002/n8n-nodes-zalo-bot-platform/blob/main/docs/thong-bao-chu-dong.md) | Gmail, Jira, Google Meet, GitLab → Zalo (tiếng Việt) |
 | [Zalo Bot Platform docs](https://bot.zaloplatforms.com/docs/build-your-bot/) | Official API documentation |
 
 ## Contributing

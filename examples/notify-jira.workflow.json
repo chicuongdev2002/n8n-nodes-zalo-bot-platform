@@ -1,0 +1,133 @@
+{
+	"name": "Zalo notify 2 - Jira",
+	"nodes": [
+		{
+			"parameters": {
+				"jiraVersion": "cloud",
+				"events": [
+					"jira:issue_created",
+					"jira:issue_updated",
+					"comment_created"
+				],
+				"additionalFields": {
+					"filter": "assignee = currentUser() OR reporter = currentUser()"
+				}
+			},
+			"name": "Jira Trigger",
+			"type": "n8n-nodes-base.jiraTrigger",
+			"typeVersion": 1.1,
+			"position": [
+				0,
+				0
+			],
+			"webhookId": "00000000-0000-4000-8000-000000000011",
+			"id": "00000000-0000-4000-8000-000000000015"
+		},
+		{
+			"parameters": {
+				"mode": "manual",
+				"assignments": {
+					"assignments": [
+						{
+							"id": "00000000-0000-4000-8000-000000000012",
+							"name": "ZALO_CHAT_ID",
+							"value": "",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000013",
+							"name": "JIRA_BASE_URL",
+							"value": "https://your-team.atlassian.net",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000014",
+							"name": "MY_ACCOUNT_ID",
+							"value": "",
+							"type": "string"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"name": "Config",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [
+				220,
+				0
+			],
+			"notes": "Điền các giá trị ở đây",
+			"notesInFlow": true,
+			"id": "00000000-0000-4000-8000-000000000016"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Zalo caps a message at 2000 characters.\nconst clip = (s, n = 2000) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n\nconst cfg = $('Config').first().json;\nconst base = String(cfg.JIRA_BASE_URL || '').replace(/\\/$/, '');\nconst me = String(cfg.MY_ACCOUNT_ID || '');\n\nreturn $input.all().flatMap((item) => {\n\tconst b = item.json.body ?? item.json;\n\tconst issue = b.issue;\n\tif (!issue) return [];\n\tconst f = issue.fields || {};\n\tconst actor = b.user?.displayName || b.comment?.author?.displayName || 'Ai đó';\n\t// Do not notify about your own actions.\n\tif (me && (b.user?.accountId === me || b.comment?.author?.accountId === me)) return [];\n\tconst head = `[${issue.key}] ${f.summary || ''}`;\n\tconst link = base ? `\\n🔗 ${base}/browse/${issue.key}` : '';\n\tlet text = '';\n\n\tif (b.webhookEvent === 'jira:issue_created') {\n\t\ttext = `🆕 Issue mới: ${head}\\n👤 ${actor} · ${f.issuetype?.name || ''} · ${f.priority?.name || ''}`;\n\t} else if (b.webhookEvent === 'jira:issue_updated') {\n\t\tconst changes = (b.changelog?.items || []).filter((c) => ['status', 'assignee', 'priority'].includes(c.field));\n\t\tif (!changes.length) return [];\n\t\tconst assignedToMe = changes.some((c) => c.field === 'assignee' && me && c.to === me);\n\t\tconst lines = changes.map((c) => `• ${c.field}: ${c.fromString || '—'} → ${c.toString || '—'}`).join('\\n');\n\t\ttext = `${assignedToMe ? '📌 Bạn được giao: ' : '✏️ Cập nhật: '}${head}\\n${lines}\\n👤 ${actor}`;\n\t} else if (b.webhookEvent === 'comment_created') {\n\t\tconst body = String(b.comment?.body || '').replace(/\\[~accountid:[^\\]]+\\]/g, '@…');\n\t\tconst mentioned = me && String(b.comment?.body || '').includes(`[~accountid:${me}]`);\n\t\ttext = `${mentioned ? '📣 Bạn được nhắc trong ' : '💬 Comment mới ở '}${head}\\n👤 ${actor}: ${clip(body, 500)}`;\n\t} else {\n\t\treturn [];\n\t}\n\treturn [{ json: { text: clip(text + link) } }];\n});\n"
+			},
+			"name": "Format Jira event",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				440,
+				0
+			],
+			"id": "00000000-0000-4000-8000-000000000017"
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendMessage",
+				"chatId": "={{ $('Config').first().json.ZALO_CHAT_ID }}",
+				"text": "={{ $json.text }}"
+			},
+			"name": "Send to Zalo",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+			"typeVersion": 1,
+			"position": [
+				660,
+				0
+			],
+			"id": "00000000-0000-4000-8000-000000000018"
+		}
+	],
+	"connections": {
+		"Jira Trigger": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Config": {
+			"main": [
+				[
+					{
+						"node": "Format Jira event",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Format Jira event": {
+			"main": [
+				[
+					{
+						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}

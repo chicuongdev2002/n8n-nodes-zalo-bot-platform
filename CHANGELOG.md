@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3
+
+Documentation and examples. The node code is unchanged from 1.0.2.
+
+- Proactive notifications: importable workflows that push **Gmail**, **Jira**, **Google Meet**
+  (Calendar reminders) and **GitLab** events to Zalo, plus a `/id` workflow to find the chat ID to
+  send to. Guide in Vietnamese: [docs/thong-bao-chu-dong.md](docs/thong-bao-chu-dong.md).
+- Tests run the Code nodes of these workflows against sample Gmail, Jira, Calendar and GitLab payloads.
+
 ## 1.0.2
 
 - Nodes and credential use the Zalo logo as their icon, so they are easy to spot in the n8n node panel.

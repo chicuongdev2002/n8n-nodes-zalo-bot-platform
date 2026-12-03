@@ -1,0 +1,133 @@
+{
+	"name": "Zalo notify 4 - GitLab",
+	"nodes": [
+		{
+			"parameters": {
+				"authentication": "accessToken",
+				"owner": "your-group",
+				"repository": "your-project",
+				"events": [
+					"pipeline",
+					"merge_requests",
+					"note",
+					"issues"
+				]
+			},
+			"name": "GitLab Trigger",
+			"type": "n8n-nodes-base.gitlabTrigger",
+			"typeVersion": 1.1,
+			"position": [
+				0,
+				0
+			],
+			"webhookId": "00000000-0000-4000-8000-000000000027",
+			"id": "00000000-0000-4000-8000-000000000031"
+		},
+		{
+			"parameters": {
+				"mode": "manual",
+				"assignments": {
+					"assignments": [
+						{
+							"id": "00000000-0000-4000-8000-000000000028",
+							"name": "ZALO_CHAT_ID",
+							"value": "",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000029",
+							"name": "SUCCESS_BRANCHES",
+							"value": "main",
+							"type": "string"
+						},
+						{
+							"id": "00000000-0000-4000-8000-000000000030",
+							"name": "MY_USERNAME",
+							"value": "",
+							"type": "string"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"name": "Config",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [
+				220,
+				0
+			],
+			"notes": "Điền các giá trị ở đây",
+			"notesInFlow": true,
+			"id": "00000000-0000-4000-8000-000000000032"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Zalo caps a message at 2000 characters.\nconst clip = (s, n = 2000) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n\nconst cfg = $('Config').first().json;\nconst watch = String(cfg.SUCCESS_BRANCHES || '').split(',').map((s) => s.trim()).filter(Boolean);\nconst me = String(cfg.MY_USERNAME || '');\n\nreturn $input.all().flatMap((item) => {\n\tconst b = item.json.body ?? item.json;\n\tconst a = b.object_attributes || {};\n\tconst project = b.project?.path_with_namespace || '';\n\tconst actor = b.user?.name || b.user?.username || '';\n\tif (me && b.user?.username === me && b.object_kind !== 'pipeline') return [];\n\tlet text = '';\n\n\tif (b.object_kind === 'pipeline') {\n\t\tconst url = a.url || (b.project?.web_url ? `${b.project.web_url}/-/pipelines/${a.id}` : '');\n\t\tconst head = `${project}@${a.ref} · pipeline #${a.id}`;\n\t\tconst commit = b.commit?.title ? `\\n📝 ${b.commit.title}` : '';\n\t\tif (a.status === 'failed') {\n\t\t\tconst jobs = (b.builds || []).filter((j) => j.status === 'failed').map((j) => j.name);\n\t\t\ttext = `❌ Pipeline LỖI: ${head}${jobs.length ? '\\n💥 ' + jobs.join(', ') : ''}${commit}\\n👤 ${actor}\\n🔗 ${url}`;\n\t\t} else if (a.status === 'success' && watch.includes(a.ref)) {\n\t\t\ttext = `✅ Pipeline xanh: ${head}${commit}\\n🔗 ${url}`;\n\t\t}\n\t} else if (b.object_kind === 'merge_request') {\n\t\tconst head = `!${a.iid} ${a.title}\\n🌿 ${a.source_branch} → ${a.target_branch} · ${project}\\n👤 ${actor}\\n🔗 ${a.url}`;\n\t\tconst reviewers = (b.reviewers || []).map((r) => r.username);\n\t\tif (a.action === 'open') text = `🆕 MR mới${me && reviewers.includes(me) ? ' (bạn là reviewer)' : ''}: ${head}`;\n\t\telse if (a.action === 'merge') text = `🔀 Đã merge: ${head}`;\n\t\telse if (a.action === 'approved') text = `👍 MR được approve: ${head}`;\n\t\telse if (a.action === 'update' && me && (b.changes?.reviewers?.current || []).some((r) => r.username === me)) text = `👀 Bạn được nhờ review: ${head}`;\n\t} else if (b.object_kind === 'note') {\n\t\tconst on = b.merge_request ? `MR !${b.merge_request.iid} ${b.merge_request.title}` : b.issue ? `issue #${b.issue.iid} ${b.issue.title}` : a.noteable_type;\n\t\tconst mentioned = me && String(a.note || '').includes('@' + me);\n\t\ttext = `${mentioned ? '📣 Bạn được nhắc ở ' : '💬 Comment ở '}${on}\\n👤 ${actor}: ${clip(a.note, 500)}\\n🔗 ${a.url}`;\n\t} else if (b.object_kind === 'issue' && a.action === 'open') {\n\t\ttext = `🐞 Issue mới #${a.iid}: ${a.title} · ${project}\\n👤 ${actor}\\n🔗 ${a.url}`;\n\t}\n\treturn text ? [{ json: { text: clip(text) } }] : [];\n});\n"
+			},
+			"name": "Format GitLab event",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				440,
+				0
+			],
+			"id": "00000000-0000-4000-8000-000000000033"
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendMessage",
+				"chatId": "={{ $('Config').first().json.ZALO_CHAT_ID }}",
+				"text": "={{ $json.text }}"
+			},
+			"name": "Send to Zalo",
+			"type": "n8n-nodes-zalo-bot-platform.zaloBotPlatform",
+			"typeVersion": 1,
+			"position": [
+				660,
+				0
+			],
+			"id": "00000000-0000-4000-8000-000000000034"
+		}
+	],
+	"connections": {
+		"GitLab Trigger": {
+			"main": [
+				[
+					{
+						"node": "Config",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Config": {
+			"main": [
+				[
+					{
+						"node": "Format GitLab event",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Format GitLab event": {
+			"main": [
+				[
+					{
+						"node": "Send to Zalo",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}

@@ -72,5 +72,6 @@ Thêm một node **Zalo Bot Platform** → Resource `Webhook` → Operation `Tes
 - **Chữ đậm, màu, danh sách:** trong Send Message mở **Options → Parse Mode** (`markdown`/`html`)
   hoặc **Text Styles**.
 - **Bot trong nhóm, bộ nhớ AI Agent:** xem [Chat riêng và nhóm](huong-dan-chat.md).
+- **Thông báo Gmail, Jira, Google Meet, GitLab vào Zalo:** xem [Thông báo chủ động](thong-bao-chu-dong.md).
 - **Ví dụ import được:** thư mục [examples](../examples).
 - **Toàn bộ tham số và giới hạn:** [API reference](api-reference.md) (tiếng Anh).
