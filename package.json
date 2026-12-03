@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-zalo-bot-platform",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"description": "n8n community node for Zalo Bot Platform - send messages, photos, files, voice, stickers, chat actions and manage webhooks",
 	"keywords": [
 		"n8n-community-node-package",

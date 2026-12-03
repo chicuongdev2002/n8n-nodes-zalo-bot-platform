@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Nodes and credential use the Zalo logo as their icon, so they are easy to spot in the n8n node panel.
+  The package is a community integration and is not affiliated with Zalo or VNG.
+
 ## 1.0.1
 
 Documentation only. The node code is unchanged from 1.0.0.
